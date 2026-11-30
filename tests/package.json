@@ -1,0 +1,12 @@
+{
+  "name": "tabi-shiori-tests",
+  "private": true,
+  "description": "旅の栞 的对比测试（只在本机用，不是网站的一部分）",
+  "scripts": {
+    "test": "node compare.js",
+    "shots": "node run.js .. .out/current"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}
