@@ -1,8 +1,10 @@
-日田 · 壁外调查记录 2027 —— 独立版
+旅の栞 2027 —— 日田 · 京都 · 福冈
 
 放到任何静态网站空间都能用，例如 GitHub Pages：
 1. 在 GitHub 新建一个 public repo（例如 hita-2027）。
-2. 把这个资料夹里的 5 个文件全部上传到 repo 根目录。
+2. 把这个资料夹里的网站文件全部上传到 repo 根目录：
+   index.html、sw.js、manifest.json、3 个图示 png，以及 css、js 两个资料夹（连资料夹一起拖进上传页面）。
+   之后只改了某几个文件，就只上传那几个；改了 css/js 文件的名字或新增文件时，sw.js 也要一起更新。
 3. Settings → Pages → Source 选 main branch / root，保存。
 4. 一两分钟后网址会是 https://你的帐号.github.io/hita-2027/
 5. 把网址发给大家，用 Safari 打开，再按 分享 → 加入主画面。

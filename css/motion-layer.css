@@ -1,0 +1,92 @@
+/* fx.js 用的动态效果、效能调整 */
+/* ===== motion layer ===== */
+html.anim .mv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
+html.anim .mv.in-v{opacity:1;transform:none}
+html.anim .dayhead.mv .dd{display:inline-block;transform:translateX(-24px) rotate(-6deg);opacity:0;transition:transform .7s cubic-bezier(.3,1.5,.5,1) .15s,opacity .5s ease .15s}
+html.anim .dayhead.mv.in-v .dd{transform:none;opacity:1}
+html.anim .kon .dayhead.mv.in-v .dd{transform:rotate(-3deg)}
+html.anim .leg.mv{transform:translateX(-16px)}html.anim .leg.mv.in-v{transform:none}
+html.anim #supply .tbl tr.mv{transform:translateY(-30px) rotate(-6deg);transform-origin:50% -20px}
+html.anim #supply .tbl tr.mv.in-v{transform:rotate(-.8deg);animation:omSwing 2.2s ease-out .2s}
+html.anim #supply .tbl tr.mv.in-v:nth-child(even){transform:rotate(.8deg)}
+@keyframes omSwing{0%{rotate:-6deg}30%{rotate:4deg}55%{rotate:-2deg}80%{rotate:1deg}100%{rotate:0deg}}
+html.anim #photoadmin .admin.mv{transform:translateY(-40px) scaleY(.2);transform-origin:50% 0;opacity:0;transition:transform 1s cubic-bezier(.2,.9,.2,1),opacity .5s}
+html.anim #photoadmin .admin.mv.in-v{transform:none;opacity:1}
+html.anim .gal .lead .stamp.mv{opacity:0;transform:scale(2.4) rotate(-20deg)}
+html.anim .gal .lead .stamp.mv.in-v{opacity:1;transform:rotate(-8deg);transition:transform .45s cubic-bezier(.3,1.6,.4,1) .2s,opacity .2s .2s}
+html.anim .kon .gal .lead .stamp.mv.in-v{transform:rotate(-6deg)}html.anim .fuk .gal .lead .stamp.mv.in-v{transform:rotate(10deg)}
+@media(hover:hover){#split .sp-dpb:hover{animation:pochiWig .5s ease}}
+@keyframes pochiWig{0%,100%{rotate:0deg}25%{rotate:-3deg}75%{rotate:3deg}}
+/* receipt prints in */
+html.anim #split .sp-daycard{animation:rcPrint .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes rcPrint{from{clip-path:inset(0 0 100% 0);transform:translateY(-14px)}to{clip-path:inset(0 0 -40px 0);transform:none}}
+html.anim #split .sp-paid.on{animation:hankoSlam .45s cubic-bezier(.3,1.6,.4,1)}
+@keyframes hankoSlam{0%{transform:scale(1.8) rotate(-20deg);opacity:0}100%{transform:rotate(-8deg);opacity:1}}
+html.anim #split .sp-done span{animation:hankoBig .6s cubic-bezier(.3,1.5,.4,1) .2s both}
+@keyframes hankoBig{0%{transform:scale(2.2) rotate(-30deg);opacity:0}100%{transform:rotate(-14deg);opacity:1}}
+/* flowing route lines */
+html.anim .kon .leg::after{animation:lineFlow 1.2s linear infinite}
+html.anim .kyo .leg::after,html.anim .fuk .leg::after{animation:lineFlow 1.6s linear infinite}
+@keyframes lineFlow{from{background-position:0 0}to{background-position:0 24px}}
+html.anim .leg::before{animation:legPulse 2.4s ease-in-out infinite}
+@keyframes legPulse{0%,100%{scale:1}50%{scale:1.15}}
+/* Fukuoka scene ambience */
+html.anim .fuk .il-top svg > g > g[fill="#fff"]{animation:cloudDrift 9s ease-in-out infinite alternate}
+html.anim .fuk .il-top svg > g > circle[fill="#F9E08B"]{transform-box:fill-box;transform-origin:center;animation:sunPulse 4s ease-in-out infinite}
+@keyframes cloudDrift{from{transform:translateX(-10px)}to{transform:translateX(14px)}}
+@keyframes sunPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+html.anim .fuk .il-title b{animation:bubblePop 3.6s ease-in-out infinite}
+@keyframes bubblePop{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+/* K-ON whiteboard marker writing */
+html.anim .kon .k-wb.mv.in-v li{animation:inkIn .5s ease both}
+html.anim .kon .k-wb li:nth-child(2){animation-delay:.1s}html.anim .kon .k-wb li:nth-child(3){animation-delay:.2s}html.anim .kon .k-wb li:nth-child(4){animation-delay:.3s}html.anim .kon .k-wb li:nth-child(5){animation-delay:.4s}html.anim .kon .k-wb li:nth-child(6){animation-delay:.5s}html.anim .kon .k-wb li:nth-child(7){animation-delay:.6s}
+@keyframes inkIn{from{clip-path:inset(0 100% 0 0);opacity:.2}to{clip-path:inset(0 0 0 0);opacity:1}}
+html.anim .kon .k-band.mv.in-v svg{animation:bandHop .9s cubic-bezier(.3,1.6,.5,1) both}
+html.anim .kon .k-band svg:nth-child(2){animation-delay:.06s}html.anim .kon .k-band svg:nth-child(3){animation-delay:.12s}html.anim .kon .k-band svg:nth-child(4){animation-delay:.18s}html.anim .kon .k-band svg:nth-child(5){animation-delay:.24s}html.anim .kon .k-band svg:nth-child(6){animation-delay:.3s}html.anim .kon .k-band svg:nth-child(7){animation-delay:.36s}
+@keyframes bandHop{0%{transform:translateY(24px) scale(.6);opacity:0}100%{opacity:1}}
+/* Kyoto torii appear one by one */
+html.anim .kyo .ky-torii.mv.in-v svg{animation:toriiRise .6s cubic-bezier(.2,.9,.3,1.2) both}
+html.anim .kyo .ky-torii svg:nth-child(2){animation-delay:.07s}html.anim .kyo .ky-torii svg:nth-child(3){animation-delay:.14s}html.anim .kyo .ky-torii svg:nth-child(4){animation-delay:.21s}html.anim .kyo .ky-torii svg:nth-child(5){animation-delay:.28s}html.anim .kyo .ky-torii svg:nth-child(6){animation-delay:.35s}html.anim .kyo .ky-torii svg:nth-child(7){animation-delay:.42s}html.anim .kyo .ky-torii svg:nth-child(8){animation-delay:.49s}
+@keyframes toriiRise{from{transform:translateY(20px);opacity:0}to{opacity:.95}}
+/* shoji light breathing */
+html.anim #photoadmin::before{animation:lampBreath 5s ease-in-out infinite}
+@keyframes lampBreath{0%,100%{opacity:.8}50%{opacity:1;transform:scale(1.08)}}
+/* ripple */
+.rip-host{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:ripple .65s ease-out forwards;pointer-events:none;z-index:3}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+/* back to top */
+.to-top{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:25;width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#2F3B27,#1F271A);box-shadow:0 0 0 2px #B48A3A,0 6px 16px rgba(0,0,0,.35);opacity:0;transform:translateY(20px) scale(.8);pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.3,1.5,.5,1)}
+.to-top.show{opacity:1;transform:none;pointer-events:auto}
+.to-top svg{width:24px;height:24px;fill:none;stroke:#E8D9A8;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:upBob 1.8s ease-in-out infinite}
+@keyframes upBob{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
+body.kon-on .to-top{background:linear-gradient(180deg,#FF9EBB,#FF7FA6);box-shadow:0 0 0 3px #fff,0 6px 14px rgba(255,111,156,.4)}body.kon-on .to-top svg{stroke:#fff}
+body.kyo-on .to-top{background:#C8402B;border-radius:4px;box-shadow:0 0 0 2px #B0894F,0 6px 14px rgba(0,0,0,.3)}body.kyo-on .to-top svg{stroke:#fff}
+body.fuk-on .to-top{background:#F4A7B9;box-shadow:0 0 0 4px #fff,0 6px 14px rgba(160,140,118,.3)}body.fuk-on .to-top svg{stroke:#8E3550}
+body.split-on .to-top,body.supply-on .to-top,body.photo-on .to-top{background:#B5302E;border-radius:4px;box-shadow:0 0 0 2px #C9A24A,0 6px 14px rgba(0,0,0,.3)}body.split-on .to-top svg,body.supply-on .to-top svg,body.photo-on .to-top svg{stroke:#fff}
+@media (prefers-reduced-motion:reduce){.to-top{transition:none}.to-top svg{animation:none}}
+html.anim .mv.still,html.anim .mv.still *{transition:none!important}
+html.anim .mv.still{animation:none!important}
+html.anim .gal .lead .stamp.mv.still{transform:rotate(-8deg)}
+/* ===== performance: lighter animations ===== */
+/* gauges: no background-position animation; slide a pattern layer with transform, or sweep a shine */
+.status .gauge i{animation:none!important}
+.status .gauge i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,240,200,.7) 50%,transparent 65%);animation:gShine 2.8s ease-in-out infinite;will-change:transform}
+.status .gauge i::before{content:none}
+body.kon-on .status .gauge i::before,body.supply-on .status .gauge i::before,body.photo-on .status .gauge i::before{content:"";position:absolute;top:0;bottom:0;left:-32px;right:0;background:inherit;animation:gSlide 1.2s linear infinite;will-change:transform}
+body.photo-on .status .gauge i{background-size:16px 100%,auto!important;background-image:radial-gradient(circle at 8px 50%,#FFFDF6 0 2px,transparent 2.5px)!important;background-color:#2C3E5C!important}
+body.fuk-on .status .gauge i::after{background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.8) 50%,transparent 65%)!important;opacity:1;animation:gShine 2.4s ease-in-out infinite!important}
+@keyframes gSlide{to{transform:translateX(32px)}}
+/* hero glow: opacity instead of filter */
+.breach{animation:none!important}
+.wall.shake .breach{animation:rumbleB .7s ease-out 1!important}
+.breach::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,170,110,.24),transparent 70%);animation:glowO 3.6s ease-in-out infinite alternate;will-change:opacity}
+@keyframes glowO{from{opacity:0}to{opacity:1}}
+/* drop repaint-heavy loops */
+html.anim .kon .leg::after,html.anim .kyo .leg::after,html.anim .fuk .leg::after{animation:none!important}
+html.anim .fuk .il-top svg > g > g[fill="#fff"],html.anim .fuk .il-top svg > g > circle[fill="#F9E08B"]{animation:none!important}
+.votes .vd{animation:none!important}
+/* pause everything inside sections that are off screen */
+.paused,.paused *,.paused::before,.paused::after,.paused *::before,.paused *::after{animation-play-state:paused!important}
+body.kon-on .status .gauge i,body.kyo-on .status .gauge i,body.fuk-on .status .gauge i,body.split-on .status .gauge i,body.supply-on .status .gauge i,body.photo-on .status .gauge i{animation:none!important}

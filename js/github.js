@@ -1,0 +1,92 @@
+/* ===== GitHub = 共享数据库 =====
+ * 读取：不用金钥，抓整个 repo 的目录（git tree），所有资料都从「文件路径」解析出来。
+ * 写入：用「照片管理」里保存的金钥，透过 Contents API 新增 / 删除文件，每次都是一个 commit。
+ * 路径格式见 KNOWLEDGE.md。
+ */
+var GH={owner:'fujason609-cmyk',repo:'hita-2027',branch:'main'};
+var RAW_BASE='https://raw.githubusercontent.com/'+GH.owner+'/'+GH.repo+'/'+GH.branch+'/';
+var TREE_TTL=180000;   /* 目录缓存 3 分钟（未登入的 API 每个 IP 每小时只有 60 次） */
+
+/* 远端状态，每次读到新目录都会整组替换 */
+var REMOTE={};          /* 地点 id → {refs:[...], shots:[...]} */
+var VOTES={};           /* 地点 id → [{dev,by,val,path,sha}] */
+var EXPS=[],MEMS=null,MEMMETA=null,PAIDS=[];
+var TREE_SIG='';        /* 目录的指纹，用来判断有没有变 */
+
+var WQ=Promise.resolve();
+function ghFetch(path,opt){
+  opt=opt||{};opt.headers=Object.assign({'Accept':'application/vnd.github+json'},opt.headers||{});var t=token();if(t)opt.headers.Authorization='Bearer '+t;
+  var url='https://api.github.com/repos/'+GH.owner+'/'+GH.repo+path,m=(opt.method||'GET').toUpperCase();
+  if(m!=='PUT'&&m!=='DELETE')return fetch(url,opt);
+  /* 写入一次只跑一个；GitHub 回报分支被别人改了（409/422）或 5xx 时，稍等再试 */
+  function attempt(n){return fetch(url,opt).then(function(r){if((r.status===409||r.status===422||r.status>=500)&&n<4){return new Promise(function(res){setTimeout(res,700*(n+1)+Math.random()*400);}).then(function(){return attempt(n+1);});}return r;});}
+  var run=function(){return attempt(0);};var pr=WQ.then(run,run);WQ=pr.catch(function(){});return pr;
+}
+function okOrThrow(r){if(!r.ok)throw r.status;return r;}
+/* 新增文件；content 是 base64。失败时 throw HTTP 状态码 */
+function ghPut(path,content,message){
+  return ghFetch('/contents/'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message,content:content,branch:GH.branch})}).then(okOrThrow);
+}
+/* 删除文件；lenient 时不检查 HTTP 状态 */
+function ghDel(path,sha,message,lenient){
+  var p=ghFetch('/contents/'+path,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message,sha:sha,branch:GH.branch})});
+  return lenient?p:p.then(okOrThrow);
+}
+
+/* ---- 从目录解析各种资料 ---- */
+/* photos/<地点id>/<refs|shots>/<UTC时间>-<随机>[__<base64名字>].jpg */
+function parseTree(tree){
+  var out={};
+  (tree||[]).forEach(function(n){
+    var m=n.type==='blob'&&/^photos\/([^\/]+)\/(refs|shots)\/([^\/]+\.(jpe?g|png|webp))$/i.exec(n.path);if(!m)return;
+    var id=m[1],kind=m[2],f=m[3];var o=out[id]||(out[id]={refs:[],shots:[]});
+    var src=RAW_BASE+n.path.split('/').map(encodeURIComponent).join('/');
+    var t=/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z/.exec(f);var at=t?(t[1]+'-'+t[2]+'-'+t[3]+'T'+t[4]+':'+t[5]+':'+t[6]+'Z'):null;
+    var bm=/__([A-Za-z0-9_-]+)\.[a-z]+$/i.exec(f);o[kind].push({src:src,at:at,path:n.path,sha:n.sha,by:bm?unb64u(bm[1]):''});
+  });
+  Object.keys(out).forEach(function(id){['refs','shots'].forEach(function(k){out[id][k].sort(function(a,b){return a.path<b.path?-1:1;});});});
+  return out;
+}
+/* votes/<地点id>/<设备id>__<base64名字>__<L|D>.txt */
+function parseVotes(tree){
+  var out={};
+  (tree||[]).forEach(function(n){var m=n.type==='blob'&&/^votes\/([^\/]+)\/([a-z0-9]+)__([A-Za-z0-9_-]*)__(L|D)\.txt$/.exec(n.path);if(!m)return;(out[m[1]]=out[m[1]]||[]).push({dev:m[2],by:unb64u(m[3]),val:m[4],path:n.path,sha:n.sha});});
+  Object.keys(out).forEach(function(k){out[k].sort(function(a,b){return a.path<b.path?-1:1;});});
+  return out;
+}
+/* expenses/<UTC时间>-<随机>__<base64 JSON>.e 和 expenses/_members_<UTC时间>__<base64 JSON>.m（取最新的一份） */
+function parseExp(tree){
+  var out=[],mem=null;
+  (tree||[]).forEach(function(n){if(n.type!=='blob')return;
+    var m=/^expenses\/([0-9TZ]+-[a-z0-9]+)__([A-Za-z0-9_-]+)\.e$/.exec(n.path);
+    if(m){try{var d=JSON.parse(unb64u(m[2]));d.id=m[1];d.path=n.path;d.sha=n.sha;out.push(d);}catch(e){}return;}
+    var mm=/^expenses\/_members_([0-9TZ]+)__([A-Za-z0-9_-]+)\.m$/.exec(n.path);
+    if(mm){try{var arr=JSON.parse(unb64u(mm[2]));if(!mem||mm[1]>mem.t)mem={t:mm[1],list:arr,path:n.path,sha:n.sha};}catch(e){}}});
+  out.sort(function(a,b){return (b.d||'')<(a.d||'')?-1:((b.d||'')>(a.d||'')?1:(a.id<b.id?1:-1));});
+  EXPS=out;MEMS=mem?mem.list:null;MEMMETA=mem;return out;
+}
+/* expenses/_paid_<第几天>__<base64 {f,t,v,by}>.p */
+function parsePaid(tree){
+  var out=[];
+  (tree||[]).forEach(function(n){var m=n.type==='blob'&&/^expenses\/_paid_([0-9]+)__([A-Za-z0-9_-]+)\.p$/.exec(n.path);if(!m)return;try{var d=JSON.parse(unb64u(m[2]));d.dy=m[1];d.path=n.path;d.sha=n.sha;out.push(d);}catch(e){}});
+  PAIDS=out;return out;
+}
+function applyTree(tree){
+  REMOTE=parseTree(tree);VOTES=parseVotes(tree);parseExp(tree);parsePaid(tree);
+  TREE_SIG=(tree||[]).map(function(n){return n.path+'@'+n.sha;}).join('|');
+}
+/* 读取目录。force=false 时 3 分钟内用缓存。回传 true=读到新的、false=失败（用缓存）、undefined=直接用缓存 */
+function loadRemote(force){
+  var cached=null;try{cached=JSON.parse(lsGet('gh-tree')||'null');}catch(e){}
+  if(cached&&!force&&Date.now()-cached.t<TREE_TTL){applyTree(cached.tree);return Promise.resolve();}
+  return ghFetch('/git/trees/'+GH.branch+'?recursive=1&_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json();}).then(function(j){
+    lsSet('gh-tree',JSON.stringify({t:Date.now(),tree:j.tree}));
+    applyTree(j.tree);return true;
+  }).catch(function(){if(cached)applyTree(cached.tree);return false;});
+}
+
+/* 某个地点的照片。refs=目的地照片（网址），shots=打卡照片（{src,at,by,...}）；*Meta 是对应的 GitHub 文件资料 */
+function S(id){
+  var r=REMOTE[id]||{refs:[],shots:[]};
+  return {refs:r.refs.map(function(x){return x.src;}),refsMeta:r.refs.slice(),shots:r.shots.slice(),shotsMeta:r.shots.slice()};
+}
