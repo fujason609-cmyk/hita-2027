@@ -32,22 +32,39 @@ function paidMark(dy,t){for(var i=0;i<PAIDS.length;i++){var p=PAIDS[i];if(p.dy==
 function dayStatus(dy){var ex=dayExps(dy);if(!ex.length)return {n:0,tx:[],left:0};var s=settleList(ex);var left=0;s.tx.forEach(function(t){var m=paidMark(dy,t);if(!m||m.v!==t.v)left++;});return {n:ex.length,tx:s.tx,left:left,sum:sumOf(ex)};}
 
 /* ---- 写入 ---- */
-/* 修改 = 删掉旧文件 + 写一个新文件 */
+/* 修改 = 删掉旧文件 + 写一个新文件。文件名太长时 reject 'toolong'，而且什么都不会删 */
 function expPut(obj,oldMeta){
   var path='expenses/'+stamp()+'-'+Math.random().toString(36).slice(2,6)+'__'+b64u(JSON.stringify(obj))+'.e';
+  if(!nameFits(path))return Promise.reject('toolong');
   var p=Promise.resolve();
   if(oldMeta)p=p.then(function(){return ghDel(oldMeta.path,oldMeta.sha,'edit expense');});
   return p.then(function(){return ghPut(path,btoa('e'),'expense');});
 }
-function memPut(list){
-  var path='expenses/_members_'+stamp()+'__'+b64u(JSON.stringify(list))+'.m';var old=MEMMETA;
+/* 成员文件；alias 是累计的改名对照（没有改名时只存阵列，和旧格式相同） */
+function memPut(list,aliasMap){
+  var data=Object.keys(aliasMap||{}).length?{l:list,r:aliasMap}:list;
+  var path='expenses/_members_'+stamp()+'__'+b64u(JSON.stringify(data))+'.m';var old=MEMMETA;
+  if(!nameFits(path))return Promise.reject('toolong');
   return ghPut(path,btoa('m'),'members').then(function(){if(old)return ghDel(old.path,old.sha,'members old',true);});
+}
+/* 把这次的改名（旧名 → 新名）并进现有的对照表 */
+function mergeAlias(base,renames,members){
+  var r={};Object.keys(base).forEach(function(k){r[k]=base[k];});
+  Object.keys(renames).forEach(function(o){var n=renames[o];
+    Object.keys(r).forEach(function(k){if(r[k]===o)r[k]=n;});
+    r[o]=n;delete r[n];});
+  /* 现有成员的名字不能当旧名（例如改名后又加了一个同名的新成员） */
+  Object.keys(r).forEach(function(k){if(r[k]===k||members.indexOf(k)>=0)delete r[k];});
+  return r;
 }
 function togglePaid(dy,t){
   if(!token()){msg('要先在「照片管理」设定金钥才能标记。');return;}
-  var m=paidMark(dy,t);var undo=m&&m.v===t.v;saving(true,undo?'取消已付中……':'标记已付中……');
+  var m=paidMark(dy,t);var undo=m&&m.v===t.v;
+  var path='expenses/_paid_'+dy+'__'+b64u(JSON.stringify({f:t.from,t:t.to,v:t.v,by:myName()}))+'.p';
+  if(!undo&&!nameFits(path)){msg('名字太长，无法标记。请在「编辑成员」把名字改短一点。');return;}
+  saving(true,undo?'取消已付中……':'标记已付中……');
   var p=m?ghDel(m.path,m.sha,'unpaid'):Promise.resolve();
-  p.then(function(){if(undo)return;return ghPut('expenses/_paid_'+dy+'__'+b64u(JSON.stringify({f:t.from,t:t.to,v:t.v,by:myName()}))+'.p',btoa('p'),'paid');})
+  p.then(function(){if(undo)return;return ghPut(path,btoa('p'),'paid');})
    .then(function(){return loadRemote(true);}).then(function(){saving(false);build();})
    .catch(function(){saving(false);msg(undo?'取消失败，请检查网络或金钥。':'标记失败，请检查网络或金钥。');loadRemote(true).then(function(){build();});});
 }
@@ -68,16 +85,22 @@ function okCancel(card,okTxt,ov){
 }
 function memberEditor(){
   if(!token()){msg('要先在「照片管理」设定金钥才能编辑成员。');return;}
-  var sh=splitSheet('分账成员','旅费分账　成员');var list=(MEMS||[myName()].filter(Boolean)).slice();
+  var sh=splitSheet('分账成员','旅费分账　成员');
+  /* 每一列记住原本的名字（o），保存时原名被改掉就当作改名，旧开销会自动换成新名字 */
+  var list=(MEMS||[myName()].filter(Boolean)).map(function(n){return {n:n,o:MEMS?n:null};});
   sh.card.appendChild(el('p','nb-sub','一起分钱的人，名字要和大家登记的名字一样。'));
   var box=el('div','sp-mem');sh.card.appendChild(box);
-  function paint(){box.innerHTML='';list.forEach(function(n,i){var r=el('div','sp-mrow');var inp=el('input');inp.type='text';inp.maxLength=20;inp.value=n;inp.oninput=function(){list[i]=inp.value;};r.appendChild(inp);
+  function paint(){box.innerHTML='';list.forEach(function(it,i){var r=el('div','sp-mrow');var inp=el('input');inp.type='text';inp.maxLength=20;inp.value=it.n;inp.oninput=function(){it.n=inp.value;};r.appendChild(inp);
       var x=el('button','sp-mx','删除');x.type='button';x.onclick=function(){list.splice(i,1);paint();};r.appendChild(x);box.appendChild(r);});
-    if(list.length<8){var a=el('button','sp-add','＋ 加一个人');a.type='button';a.onclick=function(){list.push('');paint();var rows=box.querySelectorAll('.sp-mrow');rows[rows.length-1].querySelector('input').focus();};box.appendChild(a);}}
+    if(list.length<8){var a=el('button','sp-add','＋ 加一个人');a.type='button';a.onclick=function(){list.push({n:'',o:null});paint();var rows=box.querySelectorAll('.sp-mrow');rows[rows.length-1].querySelector('input').focus();};box.appendChild(a);}}
   paint();var err=el('p','nb-err');sh.card.appendChild(err);
   var ok=okCancel(sh.card,'保存成员',sh.ov);
-  ok.onclick=function(){var clean=[];list.forEach(function(n){n=(n||'').trim().slice(0,20);if(n&&clean.indexOf(n)<0)clean.push(n);});if(clean.length<2){err.textContent='至少要两个人。';return;}
-    ok.disabled=true;ok.textContent='保存中…';memPut(clean).then(function(){return loadRemote(true);}).then(function(){sh.ov.remove();build();}).catch(function(){ok.disabled=false;ok.textContent='保存成员';err.textContent='保存失败，请检查网络或金钥。';});};
+  ok.onclick=function(){var clean=[],renames={};
+    list.forEach(function(it){var n=(it.n||'').trim().slice(0,20);if(n&&clean.indexOf(n)<0){clean.push(n);if(it.o&&it.o!==n)renames[it.o]=n;}});
+    if(clean.length<2){err.textContent='至少要两个人。';return;}
+    ok.disabled=true;ok.textContent='保存中…';
+    memPut(clean,mergeAlias(MEMALIAS,renames,clean)).then(function(){return loadRemote(true);}).then(function(){sh.ov.remove();build();})
+      .catch(function(e){ok.disabled=false;ok.textContent='保存成员';err.textContent=e==='toolong'?'名字太长或人数太多，请把名字改短一点。':'保存失败，请检查网络或金钥。';});};
 }
 /* 新增（old=null）或修改一笔；dayD 是从哪一天按进来的 */
 function expenseEditor(old,dayD){
@@ -113,7 +136,8 @@ function expenseEditor(old,dayD){
   ok.onclick=function(){var a=Math.round(+amt.value);if(!(a>0)){err.textContent='请填金额。';amt.focus();return;}if(!v.w.length){err.textContent='至少选一个人分。';return;}
     var obj={a:a,c:v.c,p:v.p,w:v.w.slice(),n:(note.value||'').trim().slice(0,20),dy:v.dy||'',by:myName()};
     ok.disabled=true;ok.textContent='保存中…';if(obj.dy){SPDAY=obj.dy;lsSet('aot-spday',obj.dy);}
-    expPut(obj,old).then(function(){return loadRemote(true);}).then(function(){sh.ov.remove();build();}).catch(function(){ok.disabled=false;ok.textContent=okTxt;err.textContent='保存失败，请检查网络或金钥。';});};
+    expPut(obj,old).then(function(){return loadRemote(true);}).then(function(){sh.ov.remove();build();}).catch(function(e){ok.disabled=false;ok.textContent=okTxt;
+      err.textContent=e==='toolong'?(obj.n?'备注太长，请缩短一点再存。':'名字太长，请在「编辑成员」把名字改短一点。'):'保存失败，请检查网络或金钥。';});};
   setTimeout(function(){amt.focus();},80);convIfTC(sh.ov);
 }
 

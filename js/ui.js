@@ -57,11 +57,16 @@ function hero(){
   var last=0;w.addEventListener('click',function(){var t=Date.now();if(t-last<900)return;last=t;shake(w);});
 }
 
-/* ---- 可选的装饰图：先找 repo 的 deco/<名字>.<副档名>，都没有就移除 ---- */
+/* ---- 可选的装饰图：repo 的 deco/<名字>.<副档名>，没有就移除 ----
+ * 读到 GitHub 目录时，直接看目录里有没有这个文件；读不到目录时才逐一尝试各种副档名 */
+var DECO_EXT=['png','webp','jpg','jpeg','PNG','JPG'];
 function initDeco(){
   [].forEach.call(document.querySelectorAll('img[data-deco]'),function(img){
     var n=img.getAttribute('data-deco'),raw=RAW_BASE+'deco/';
-    var urls=['png','webp','jpg','jpeg','PNG','JPG'].map(function(e){return raw+n+'.'+e;}).concat(['deco/'+n+'.png']),k=0;
+    var cand=DECO_EXT;
+    if(TREE_PATHS)cand=DECO_EXT.filter(function(e){return TREE_PATHS.has('deco/'+n+'.'+e);}).slice(0,1);
+    /* 最后再试网站本身的 deco/<名字>.png（目录里确定没有这张图时就不必试） */
+    var urls=cand.map(function(e){return raw+n+'.'+e;}).concat(cand.length||!TREE_PATHS?['deco/'+n+'.png']:[]),k=0;
     var wall=document.querySelector('.wall');
     function next(){if(k>=urls.length){if(n==='breach'&&wall)wall.classList.remove('pending');img.remove();return;}img.src=urls[k++]+(k===1?'?v='+Math.floor(Date.now()/600000):'');}
     img.onload=function(){img.classList.add('on');img.classList.remove('hidden');if(n==='breach'&&wall){wall.classList.add('has-art');wall.classList.remove('pending');requestAnimationFrame(placeRubble);}};

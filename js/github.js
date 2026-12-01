@@ -11,7 +11,10 @@ var TREE_TTL=180000;   /* 目录缓存 3 分钟（未登入的 API 每个 IP 每
 var REMOTE={};          /* 地点 id → {refs:[...], shots:[...]} */
 var VOTES={};           /* 地点 id → [{dev,by,val,path,sha}] */
 var EXPS=[],MEMS=null,MEMMETA=null,PAIDS=[];
+var MEMALIAS={};        /* 成员改名：旧名 → 新名（存在成员文件里） */
 var TREE_SIG='';        /* 目录的指纹，用来判断有没有变 */
+var TREE_PATHS=null;    /* 目录里所有文件路径（Set）；还没读到时是 null */
+var NAME_MAX=255;       /* GitHub 单一文件名的长度上限 */
 
 var WQ=Promise.resolve();
 function ghFetch(path,opt){
@@ -23,6 +26,8 @@ function ghFetch(path,opt){
   var run=function(){return attempt(0);};var pr=WQ.then(run,run);WQ=pr.catch(function(){});return pr;
 }
 function okOrThrow(r){if(!r.ok)throw r.status;return r;}
+/* 资料写在文件名里，太长 GitHub 会拒绝；写入前先检查（文件名全是 ASCII，长度 = 字节数） */
+function nameFits(path){return path.split('/').pop().length<=NAME_MAX;}
 /* 新增文件；content 是 base64。失败时 throw HTTP 状态码 */
 function ghPut(path,content,message){
   return ghFetch('/contents/'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message,content:content,branch:GH.branch})}).then(okOrThrow);
@@ -54,31 +59,38 @@ function parseVotes(tree){
   Object.keys(out).forEach(function(k){out[k].sort(function(a,b){return a.path<b.path?-1:1;});});
   return out;
 }
-/* expenses/<UTC时间>-<随机>__<base64 JSON>.e 和 expenses/_members_<UTC时间>__<base64 JSON>.m（取最新的一份） */
+/* expenses/<UTC时间>-<随机>__<base64 JSON>.e 和 expenses/_members_<UTC时间>__<base64 JSON>.m（取最新的一份）
+ * 成员文件的 JSON：成员阵列，或有改过名时 {l:[成员], r:{旧名:新名}} */
 function parseExp(tree){
   var out=[],mem=null;
   (tree||[]).forEach(function(n){if(n.type!=='blob')return;
     var m=/^expenses\/([0-9TZ]+-[a-z0-9]+)__([A-Za-z0-9_-]+)\.e$/.exec(n.path);
     if(m){try{var d=JSON.parse(unb64u(m[2]));d.id=m[1];d.path=n.path;d.sha=n.sha;out.push(d);}catch(e){}return;}
     var mm=/^expenses\/_members_([0-9TZ]+)__([A-Za-z0-9_-]+)\.m$/.exec(n.path);
-    if(mm){try{var arr=JSON.parse(unb64u(mm[2]));if(!mem||mm[1]>mem.t)mem={t:mm[1],list:arr,path:n.path,sha:n.sha};}catch(e){}}});
+    if(mm){try{var j=JSON.parse(unb64u(mm[2]));var arr=Array.isArray(j)?j:j.l;if(Array.isArray(arr)&&(!mem||mm[1]>mem.t))mem={t:mm[1],list:arr,alias:(!Array.isArray(j)&&j.r)||{},path:n.path,sha:n.sha};}catch(e){}}});
+  MEMALIAS=mem?mem.alias:{};
+  out.forEach(function(e){e.p=alias(e.p);if(e.w)e.w=e.w.map(alias);if(e.by)e.by=alias(e.by);});
   out.sort(function(a,b){return (b.d||'')<(a.d||'')?-1:((b.d||'')>(a.d||'')?1:(a.id<b.id?1:-1));});
   EXPS=out;MEMS=mem?mem.list:null;MEMMETA=mem;return out;
 }
+/* 套用成员改名（旧名 → 现在的名字） */
+function alias(n){for(var k=0;k<10&&Object.prototype.hasOwnProperty.call(MEMALIAS,n);k++)n=MEMALIAS[n];return n;}
 /* expenses/_paid_<第几天>__<base64 {f,t,v,by}>.p */
 function parsePaid(tree){
   var out=[];
-  (tree||[]).forEach(function(n){var m=n.type==='blob'&&/^expenses\/_paid_([0-9]+)__([A-Za-z0-9_-]+)\.p$/.exec(n.path);if(!m)return;try{var d=JSON.parse(unb64u(m[2]));d.dy=m[1];d.path=n.path;d.sha=n.sha;out.push(d);}catch(e){}});
+  (tree||[]).forEach(function(n){var m=n.type==='blob'&&/^expenses\/_paid_([0-9]+)__([A-Za-z0-9_-]+)\.p$/.exec(n.path);if(!m)return;try{var d=JSON.parse(unb64u(m[2]));d.dy=m[1];d.f=alias(d.f);d.t=alias(d.t);d.path=n.path;d.sha=n.sha;out.push(d);}catch(e){}});
   PAIDS=out;return out;
 }
 function applyTree(tree){
   REMOTE=parseTree(tree);VOTES=parseVotes(tree);parseExp(tree);parsePaid(tree);
   TREE_SIG=(tree||[]).map(function(n){return n.path+'@'+n.sha;}).join('|');
+  TREE_PATHS=new Set();(tree||[]).forEach(function(n){if(n.type==='blob')TREE_PATHS.add(n.path);});
 }
-/* 读取目录。force=false 时 3 分钟内用缓存。回传 true=读到新的、false=失败（用缓存）、undefined=直接用缓存 */
-function loadRemote(force){
+/* 读取目录。force=false 时，缓存比 maxAge（预设 TREE_TTL）新就直接用。
+ * 回传 true=读到新的、false=失败（用缓存）、undefined=直接用缓存 */
+function loadRemote(force,maxAge){
   var cached=null;try{cached=JSON.parse(lsGet('gh-tree')||'null');}catch(e){}
-  if(cached&&!force&&Date.now()-cached.t<TREE_TTL){applyTree(cached.tree);return Promise.resolve();}
+  if(cached&&!force&&Date.now()-cached.t<(maxAge||TREE_TTL)){applyTree(cached.tree);return Promise.resolve();}
   return ghFetch('/git/trees/'+GH.branch+'?recursive=1&_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json();}).then(function(j){
     lsSet('gh-tree',JSON.stringify({t:Date.now(),tree:j.tree}));
     applyTree(j.tree);return true;

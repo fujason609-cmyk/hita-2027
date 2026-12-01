@@ -38,7 +38,7 @@ exp('20271113T020000Z', { a: 300, c: 'other', p: 'Teddy', w: ['Jason', 'Teddy', 
 exp('20271113T030000Z', { a: 1500, c: 'hotel', p: 'Teddy', w: ['Jason', 'Teddy', 'Max'], n: '', dy: '', by: 'Jason' });
 blob(`expenses/_paid_6__${b64u(JSON.stringify({ f: 'Max', t: 'Jason', v: 400, by: 'Max' }))}.p`);
 blob(`expenses/_paid_5__${b64u(JSON.stringify({ f: 'Jason', t: 'Max', v: 1, by: 'Max' }))}.p`);
-blob('README.txt');
+blob('README.txt'); blob('deco/breach.png');
 
 // ---------- static server ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.md': 'text/markdown', '.txt': 'text/plain' };
@@ -207,6 +207,10 @@ async function main() {
     await page.fill('#admin input', 'tok2'); await click(page, '.asave'); await snap(page, 'A-admin-saved', { wait: 1500 });
     // wall click shake
     await page.evaluate(() => window.scrollTo(0, 0)); await click(page, '.wall'); await snap(page, 'A-wall-click', { wait: 200 });
+    // 成员改名：旧开销要跟着换成新名字
+    await scrollTo(page, '#split'); await page.waitForTimeout(300);
+    await page.evaluate(() => { document.querySelector('.sp-all-trip').open = true; document.querySelector('.sp-memb').click(); });
+    await page.fill('.sp-mrow:nth-child(2) input', 'Ted'); await click(page, '.spsheet .nb-ok'); await snap(page, 'A-member-renamed', { wait: 1500 });
     await ctx.close();
   }
   // ===== B: mobile, no name, no token, tc preset =====

@@ -62,7 +62,7 @@ npx http-server -p 8080 -c-1
 注意：本地打开读的是线上真实资料；在本地贴上金钥后，上传、评价、记账会真的写进线上 repo。
 
 ### 自动对比测试（tests/）
-用 Playwright 加上假的 GitHub 后端（不会碰线上 repo），操作约 112 个画面状态，把「git 里的版本」和「目前资料夹的版本」逐一比较 DOM、计算样式、截图、分享图内容，以及送往 GitHub 的写入请求。
+用 Playwright 加上假的 GitHub 后端（不会碰线上 repo），操作 100 多个画面状态，把「git 里的版本」和「目前资料夹的版本」逐一比较 DOM、计算样式、截图、分享图内容，以及送往 GitHub 的写入请求。
 ```
 cd tests
 npm install          # 第一次；如果提示缺浏览器，再执行 npx playwright install chromium

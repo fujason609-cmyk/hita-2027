@@ -39,7 +39,9 @@ function applyLang(){
   if(!tcObs&&window.MutationObserver){
     tcObs=new MutationObserver(function(ms){ms.forEach(function(m){
       if(m.type==='characterData'||m.type==='attributes')convNode(m.target);
-      else m.addedNodes.forEach(function(x){convNode(x);});});});
+      else m.addedNodes.forEach(function(x){convNode(x);});});
+      /* 每次重画都会产生新节点；已经不在画面上的旧节点不必再记着 */
+      if(TCN.length>3000)TCN=TCN.filter(function(n){return n.isConnected;});});
     tcObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});
   }
 }
