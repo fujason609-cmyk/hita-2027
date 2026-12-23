@@ -27,18 +27,20 @@ function settleList(list){
 }
 function sumOf(list){return list.reduce(function(a,e){return a+e.a;},0);}
 function dayExps(dy){return EXPS.filter(function(e){return (e.dy||'')===dy;});}
-function paidMark(dy,t){for(var i=0;i<PAIDS.length;i++){var p=PAIDS[i];if(p.dy===dy&&p.f===t.from&&p.t===t.to)return p;}return null;}
+/* All paid marks for a transfer (normally one; an interrupted update can leave an outdated one behind) */
+function paidMarks(dy,t){return PAIDS.filter(function(p){return p.dy===dy&&p.f===t.from&&p.t===t.to;});}
+/* The mark to show: one with the current amount if there is one, otherwise an outdated one */
+function paidMark(dy,t){var ms=paidMarks(dy,t);return ms.filter(function(p){return p.v===t.v;})[0]||ms[0]||null;}
 /* 一天的状态：n 笔数、tx 要转的帐、left 还没标记已付（或金额已变）的笔数、sum 合计 */
 function dayStatus(dy){var ex=dayExps(dy);if(!ex.length)return {n:0,tx:[],left:0};var s=settleList(ex);var left=0;s.tx.forEach(function(t){var m=paidMark(dy,t);if(!m||m.v!==t.v)left++;});return {n:ex.length,tx:s.tx,left:left,sum:sumOf(ex)};}
 
 /* ---- 写入 ---- */
-/* 修改 = 删掉旧文件 + 写一个新文件。文件名太长时 reject 'toolong'，而且什么都不会删 */
+/* Edit = write a new revision with the same id, then delete the old file. Rejects with 'toolong' before touching anything */
 function expPut(obj,oldMeta){
-  var path='expenses/'+stamp()+'-'+Math.random().toString(36).slice(2,6)+'__'+b64u(JSON.stringify(obj))+'.e';
+  var id=oldMeta?oldMeta.id+'.'+nextRev(oldMeta.rev):stamp()+'-'+Math.random().toString(36).slice(2,6);
+  var path='expenses/'+id+'__'+b64u(JSON.stringify(obj))+'.e';
   if(!nameFits(path))return Promise.reject('toolong');
-  var p=Promise.resolve();
-  if(oldMeta)p=p.then(function(){return ghDel(oldMeta.path,oldMeta.sha,'edit expense');});
-  return p.then(function(){return ghPut(path,btoa('e'),'expense');});
+  return ghPut(path,btoa('e'),oldMeta?'edit expense':'expense').then(function(){if(oldMeta)return ghCleanup(filesOf(oldMeta),'edit expense');});
 }
 /* 成员文件；alias 是累计的改名对照（没有改名时只存阵列，和旧格式相同） */
 function memPut(list,aliasMap){
@@ -59,18 +61,18 @@ function mergeAlias(base,renames,members){
 }
 function togglePaid(dy,t){
   if(!token()){msg('要先在「照片管理」设定金钥才能标记。');return;}
-  var m=paidMark(dy,t);var undo=m&&m.v===t.v;
+  var ms=paidMarks(dy,t),m=paidMark(dy,t);var undo=m&&m.v===t.v;
   var path='expenses/_paid_'+dy+'__'+b64u(JSON.stringify({f:t.from,t:t.to,v:t.v,by:myName()}))+'.p';
   if(!undo&&!nameFits(path)){msg('名字太长，无法标记。请在「编辑成员」把名字改短一点。');return;}
   saving(true,undo?'取消已付中……':'标记已付中……');
-  var p=m?ghDel(m.path,m.sha,'unpaid'):Promise.resolve();
-  p.then(function(){if(undo)return;return ghPut(path,btoa('p'),'paid');})
-   .then(function(){return loadRemote(true);}).then(function(){saving(false);build();})
+  /* Undo: outdated marks first, the current one last. Mark: write the new one, then clean up */
+  var p=undo?ghDelAll(ms.filter(function(x){return x!==m;}).concat([m]),'unpaid'):ghPut(path,btoa('p'),'paid').then(function(){return ghCleanup(ms,'unpaid');});
+  p.then(function(){return loadRemote(true);}).then(function(){saving(false);build();})
    .catch(function(){saving(false);msg(undo?'取消失败，请检查网络或金钥。':'标记失败，请检查网络或金钥。');loadRemote(true).then(function(){build();});});
 }
 function delExpense(e,btn){
   if(!btn.classList.contains('armed')){btn.classList.add('armed');btn.textContent='再按一次删除';setTimeout(function(){btn.classList.remove('armed');btn.textContent='删除';},4000);return;}
-  saving(true,'删除中……');ghDel(e.path,e.sha,'delete expense').then(function(){return loadRemote(true);}).then(function(){saving(false);build();}).catch(function(){saving(false);msg('删除失败，请检查网络或金钥。');});
+  saving(true,'删除中……');ghDelAll(filesOf(e),'delete expense').then(function(){return loadRemote(true);}).then(function(){saving(false);build();}).catch(function(){saving(false);msg('删除失败，请检查网络或金钥。');loadRemote(true).then(build);});
 }
 
 /* ---- 对话框 ---- */

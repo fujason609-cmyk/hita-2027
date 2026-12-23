@@ -42,16 +42,15 @@ function voteBox(s){
   if(token()){var pen=el('button','vpen');pen.type='button';pen.setAttribute('aria-label','编辑我的评价');pen.innerHTML=svgIcon('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>');pen.onclick=function(){editVote(s);};row.appendChild(pen);}
   box.appendChild(row);return box;
 }
-/* 先删掉自己的旧评价；按的是同一个就等于取消，否则写入新的 */
+/* Same button again = cancel (delete). Otherwise write the new vote first, then delete the old one */
 function vote(id,val){
   if(!token()){msg('要先在「照片管理」设定金钥才能评价。');return;}
-  var vs=VOTES[id]||[],me=devId(),mine=vs.filter(function(v){return v.dev===me;});
-  if(!mine.length&&vs.length>=VMAX){msg('这个地点的三个评价名额已经满了。');return;}
+  var vs=VOTES[id]||[],me=devId(),mine=vs.filter(function(v){return v.dev===me;})[0];
+  if(!mine&&vs.length>=VMAX){msg('这个地点的三个评价名额已经满了。');return;}
   saving(true);
-  var p=Promise.resolve();
-  mine.forEach(function(v){p=p.then(function(){return ghDel(v.path,v.sha,'unvote');});});
-  var same=mine.length&&mine[0].val===val;
-  if(!same)p=p.then(function(){return ghPut('votes/'+id+'/'+me+'__'+b64u(myName().slice(0,20))+'__'+val+'.txt',btoa(val),'vote '+id);});
+  var p;
+  if(mine&&mine.val===val)p=ghDelAll(filesOf(mine),'unvote');
+  else p=ghPut('votes/'+id+'/'+me+'__'+b64u(myName().slice(0,20))+'__'+val+(mine?'.'+nextRev(mine.rev):'')+'.txt',btoa(val),'vote '+id).then(function(){if(mine)return ghCleanup(filesOf(mine),'unvote');});
   p.then(function(){return loadRemote(true);}).then(function(){saving(false);build();})
    .catch(function(e){saving(false);msg(e===401||e===403?'金钥无效或没有写入权限。':'评价失败，请检查网络后再试。');loadRemote(true).then(build);});
 }

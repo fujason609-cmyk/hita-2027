@@ -38,6 +38,27 @@ function ghDel(path,sha,message,lenient){
   return lenient?p:p.then(okOrThrow);
 }
 
+/* ---- Safe replace: the new file is always written BEFORE the old one is deleted ----
+ * If the connection drops in between, both files exist; the parsers keep the newest and list the rest in .old.
+ */
+/* Revision tag for a replacement file: base36 time, always higher than the one it replaces (even if this phone's clock is slow) */
+function nextRev(prev){return Math.max(Date.now(),revNum(prev)+1).toString(36);}
+/* No revision = 0. The guard matters: parseInt(undefined,36) reads the word "undefined" as a huge number */
+function revNum(rev){return rev?parseInt(rev,36)||0:0;}
+/* Delete files one after another. Stops at the first failure */
+function ghDelAll(files,message){return files.reduce(function(p,f){return p.then(function(){return ghDel(f.path,f.sha,message);});},Promise.resolve());}
+/* Delete replaced files after a successful write. A failure is harmless (the parsers hide them), so it is ignored */
+function ghCleanup(files,message){return ghDelAll(files,message).catch(function(){});}
+/* Every file behind an item, oldest leftovers first, so an interrupted delete never brings an old version back */
+function filesOf(x){return (x.old||[]).concat([{path:x.path,sha:x.sha}]);}
+/* Keep only the newest revision per key; the other files go into .old */
+function newestOnly(list,keyOf){
+  var by={},out=[];
+  list.slice().sort(function(a,b){return revNum(a.rev)-revNum(b.rev)||(a.path<b.path?-1:1);}).forEach(function(x){var k=keyOf(x);(by[k]=by[k]||[]).push(x);});
+  Object.keys(by).forEach(function(k){var g=by[k],x=g.pop();x.old=g.map(function(o){return {path:o.path,sha:o.sha};});out.push(x);});
+  return out;
+}
+
 /* ---- 从目录解析各种资料 ---- */
 /* photos/<地点id>/<refs|shots>/<UTC时间>-<随机>[__<base64名字>].jpg */
 function parseTree(tree){
@@ -52,22 +73,23 @@ function parseTree(tree){
   Object.keys(out).forEach(function(id){['refs','shots'].forEach(function(k){out[id][k].sort(function(a,b){return a.path<b.path?-1:1;});});});
   return out;
 }
-/* votes/<地点id>/<设备id>__<base64名字>__<L|D>.txt */
+/* votes/<地点id>/<设备id>__<base64名字>__<L|D>[.<rev>].txt */
 function parseVotes(tree){
   var out={};
-  (tree||[]).forEach(function(n){var m=n.type==='blob'&&/^votes\/([^\/]+)\/([a-z0-9]+)__([A-Za-z0-9_-]*)__(L|D)\.txt$/.exec(n.path);if(!m)return;(out[m[1]]=out[m[1]]||[]).push({dev:m[2],by:unb64u(m[3]),val:m[4],path:n.path,sha:n.sha});});
-  Object.keys(out).forEach(function(k){out[k].sort(function(a,b){return a.path<b.path?-1:1;});});
+  (tree||[]).forEach(function(n){var m=n.type==='blob'&&/^votes\/([^\/]+)\/([a-z0-9]+)__([A-Za-z0-9_-]*)__(L|D)(?:\.([a-z0-9]+))?\.txt$/.exec(n.path);if(!m)return;(out[m[1]]=out[m[1]]||[]).push({dev:m[2],by:unb64u(m[3]),val:m[4],rev:m[5],path:n.path,sha:n.sha});});
+  Object.keys(out).forEach(function(k){out[k]=newestOnly(out[k],function(v){return v.dev;}).sort(function(a,b){return a.path<b.path?-1:1;});});
   return out;
 }
-/* expenses/<UTC时间>-<随机>__<base64 JSON>.e 和 expenses/_members_<UTC时间>__<base64 JSON>.m（取最新的一份）
+/* expenses/<UTC时间>-<随机>[.<rev>]__<base64 JSON>.e 和 expenses/_members_<UTC时间>__<base64 JSON>.m（取最新的一份）
  * 成员文件的 JSON：成员阵列，或有改过名时 {l:[成员], r:{旧名:新名}} */
 function parseExp(tree){
   var out=[],mem=null;
   (tree||[]).forEach(function(n){if(n.type!=='blob')return;
-    var m=/^expenses\/([0-9TZ]+-[a-z0-9]+)__([A-Za-z0-9_-]+)\.e$/.exec(n.path);
-    if(m){try{var d=JSON.parse(unb64u(m[2]));d.id=m[1];d.path=n.path;d.sha=n.sha;out.push(d);}catch(e){}return;}
+    var m=/^expenses\/([0-9TZ]+-[a-z0-9]+)(?:\.([a-z0-9]+))?__([A-Za-z0-9_-]+)\.e$/.exec(n.path);
+    if(m){try{var d=JSON.parse(unb64u(m[3]));d.id=m[1];d.rev=m[2];d.path=n.path;d.sha=n.sha;out.push(d);}catch(e){}return;}
     var mm=/^expenses\/_members_([0-9TZ]+)__([A-Za-z0-9_-]+)\.m$/.exec(n.path);
     if(mm){try{var j=JSON.parse(unb64u(mm[2]));var arr=Array.isArray(j)?j:j.l;if(Array.isArray(arr)&&(!mem||mm[1]>mem.t))mem={t:mm[1],list:arr,alias:(!Array.isArray(j)&&j.r)||{},path:n.path,sha:n.sha};}catch(e){}}});
+  out=newestOnly(out,function(e){return e.id;});
   MEMALIAS=mem?mem.alias:{};
   out.forEach(function(e){e.p=alias(e.p);if(e.w)e.w=e.w.map(alias);if(e.by)e.by=alias(e.by);});
   out.sort(function(a,b){return (b.d||'')<(a.d||'')?-1:((b.d||'')>(a.d||'')?1:(a.id<b.id?1:-1));});

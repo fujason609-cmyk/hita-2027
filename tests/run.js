@@ -64,7 +64,7 @@ async function main() {
       if (u.origin === ORIGIN) return route.continue();
       if (u.hostname === 'api.github.com') {
         const m = req.method();
-        if (m === 'PUT' || m === 'DELETE') { let body = req.postData() || ''; try { const j = JSON.parse(body); if (j.content && j.content.length > 200) j.content = 'len:' + j.content.length + ':' + h(j.content); body = JSON.stringify(j); } catch (e) { } results.writes.push({ m, p: u.pathname.replace(/\d{8}T\d{6}Z/g,'TS'), body }); return route.fulfill({ status: m === 'PUT' ? 201 : 200, contentType: 'application/json', body: '{}', headers: { 'Access-Control-Allow-Origin': '*' } }); }
+        if (m === 'PUT' || m === 'DELETE') { let body = req.postData() || ''; try { const j = JSON.parse(body); if (j.content && j.content.length > 200) j.content = 'len:' + j.content.length + ':' + h(j.content); body = JSON.stringify(j); } catch (e) { } results.writes.push({ m, p: u.pathname.replace(/\d{8}T\d{6}Z/g,'TS').replace(/\.[a-z0-9]{8}(?=__|\.txt$)/,'.REV'), body }); return route.fulfill({ status: m === 'PUT' ? 201 : 200, contentType: 'application/json', body: '{}', headers: { 'Access-Control-Allow-Origin': '*' } }); }
         if (/\/git\/trees\//.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ tree }), headers: { 'Access-Control-Allow-Origin': '*' } });
         if (/^\/repos\/[^/]+\/[^/]+$/.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ permissions: { push: true } }), headers: { 'Access-Control-Allow-Origin': '*' } });
         return route.fulfill({ status: 404, body: '' });
