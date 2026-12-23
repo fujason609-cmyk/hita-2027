@@ -1,6 +1,6 @@
 # 旅の栞 2027 (Hita · Kyoto · Fukuoka)
 
-Single-page website for a three-person trip, hosted on GitHub Pages. **The GitHub repo itself is the shared database**: photos, votes and expenses are files in the repo, with the data encoded in the file paths. For domain knowledge, data formats and known limitations see [KNOWLEDGE.md](KNOWLEDGE.md). For every feature and what each function does see [FUNCTIONS.md](FUNCTIONS.md); check it for an existing helper before writing a new function.
+Single-page website for a three-person trip, hosted on GitHub Pages. **The GitHub repo itself is the shared database**: photos, votes and expenses are files in the repo, with the data encoded in the file paths. **Code is on `main` (published by GitHub Pages); data (`photos/`, `votes/`, `expenses/`, `deco/`) is on the separate `data` branch.** Never merge the two, and never delete or force-push `data`. For domain knowledge, data formats and known limitations see [KNOWLEDGE.md](KNOWLEDGE.md). For every feature and what each function does see [FUNCTIONS.md](FUNCTIONS.md); check it for an existing helper before writing a new function.
 
 ## Language
 - **Talk to the user in Chinese (Simplified).**
@@ -81,5 +81,6 @@ Results are in `tests/.out/report.html`, with differing screens shown side by si
 - **Pure refactor**: should report 「完全一致」 (identical).
 - **UI change**: differences are expected; check the report to confirm only the intended places changed.
 - Animation and image-load timing can make individual screens differ occasionally, so on differences `compare.js` automatically re-runs both the current and baseline versions and reports only those that differ every time. Write requests, share images and JS errors have no timing noise: a difference there is real.
+- `run.js` stops itself after 15 minutes and prints the last completed step (it once hung for an hour, cause unknown).
 - If you change a flow (class names, button positions), the selectors in `tests/run.js` may need updating too; add steps to run.js for new features.
 - `tests/` is for local use only and does not need uploading to GitHub.

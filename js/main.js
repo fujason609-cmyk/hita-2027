@@ -7,6 +7,7 @@
   /* 页面外壳 */
   document.body.insertAdjacentHTML('afterbegin',document.getElementById('shell').innerHTML);
   initPicker();
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.isComposing&&!lb&&!gov)closeTopDialog();});
   /* 缩图载入完成（捕获阶段，才收得到 img 的 load / error） */
   document.addEventListener('load',function(e){if(e.target&&e.target.tagName==='IMG')markImg(e.target);},true);
   document.addEventListener('error',function(e){if(e.target&&e.target.tagName==='IMG')markImg(e.target);},true);

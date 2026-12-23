@@ -1,18 +1,7 @@
 /* 行程：路段、地点档案卡、补给表格 */
 /* ===== order of march (itinerary) ===== */
-.march{list-style:none;margin:0;padding:0;counter-reset:d}
-.march>li{display:grid;grid-template-columns:78px 1fr;gap:0 18px;padding:18px 0;border-bottom:1px solid var(--line)}
-.march .day{font-family:"Noto Serif SC",serif;font-weight:900;font-size:30px;line-height:1;color:var(--brass)}
-.march .day small{display:block;font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:13px;color:var(--text-soft);margin-top:6px}
-.march h3{margin:0 0 6px;font-family:"Noto Serif SC",serif;font-size:19px}
-.march ul{margin:0;padding:0;list-style:none}
-.march ul li{padding:3px 0 3px 70px;position:relative}
-.march ul li em{position:absolute;left:0;font-style:normal;color:var(--text-soft);font-size:14px;top:4px}
 
 /* ===== spot dossiers ===== */
-.area{font-family:"Noto Serif SC",serif;font-weight:700;font-size:22px;margin:40px 0 14px;color:var(--text)}
-.area small{font-family:"Noto Sans SC",sans-serif;font-weight:400;font-size:14px;color:var(--text-soft);margin-left:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px}
 .dossier{position:relative;background:var(--paper);color:var(--ink);
   background-image:linear-gradient(180deg,rgba(255,255,255,.18),transparent 40%),
     radial-gradient(circle at 90% 110%,rgba(120,90,40,.25),transparent 50%);
@@ -64,10 +53,6 @@ footer{max-width:960px;margin:0 auto;padding:0 18px 60px;color:var(--text-soft);
 .sysmsg{max-width:960px;margin:14px auto 0;padding:10px 18px;font-size:14px;color:#E6B7A6}
 @media (prefers-color-scheme: light){.sysmsg{color:#8E1B14}}
 @media(max-width:560px){
-  .march>li{grid-template-columns:60px 1fr;gap:0 12px}
-  .march .day{font-size:24px}
-  .march ul li{padding-left:0}
-  .march ul li em{position:static;display:block;top:0}
   .wall{min-height:74vh}
 }
 @media(prefers-reduced-motion:reduce){.steam{animation:none}.gauge i{transition:none}}

@@ -24,7 +24,7 @@ Background, data formats and pitfalls to know before changing code. For code str
 The expenses / supplies / photo admin sections have a separate Japanese style (ledger, tatami, shoji). Scrolling to them switches classes on `body` (`kon-on`, `split-on`…), and the status bar and name registration form change style too.
 
 ## Data formats on GitHub
-Repo: `fujason609-cmyk/hita-2027`, branch `main`. All data is **encoded in the path** (file contents are placeholders, except photos), so a single git tree request returns everything.
+Repo: `fujason609-cmyk/hita-2027`, branch **`data`** (`GH.branch`). It shares no history with `main`; Pages publishes only `main`, so data writes no longer trigger deployments. `main` keeps a copy of `deco/breach.png` as the fallback for when the tree cannot be read. To look at the data locally: `git fetch origin data && git ls-tree -r --name-only origin/data`. All data is **encoded in the path** (file contents are placeholders, except photos), so a single git tree request returns everything.
 
 | Path | Contents |
 |---|---|
@@ -53,8 +53,8 @@ Repo: `fujason609-cmyk/hita-2027`, branch `main`. All data is **encoded in the p
 - Votes are tied to the device (`aot-dev`); after changing phones or clearing Safari data the original vote can no longer be changed.
 - The repo is public: anyone with the URL can see photos, expense amounts and names.
 - **Unauthenticated GitHub API is limited to 60 requests per hour per IP** (5000 on phones with a token). The tree is cached for 3 minutes (`TREE_TTL`) and checked every 3 minutes, redrawing only when it changed. Shared hotel Wi-Fi may be blocked; the page then suggests mobile data.
-- Every write is a commit (hence the many commits); writes are queued and run one at a time.
-- Photos are shrunk to a 1280px long edge at JPEG quality 0.72 before upload; at most 8 at a time.
+- Every write is a commit on `data` (hence the many commits); writes are queued and run one at a time.
+- Photos are shrunk to a 1280px long edge at JPEG quality 0.72 before upload; at most 8 at a time; the user is told when photos were left out, unreadable, or only partly uploaded.
 - `localStorage` keys: `aot-name`, `aot-lang`, `aot-dev`, `aot-rate`, `aot-spday`, `gh-token`, `gh-tree`. Clearing Safari website data on iPhone wipes them all (including token and name).
 - Traditional conversion only covers text nodes and the `placeholder / aria-label / title / data-t / alt` attributes; text in canvas share images is converted with `T()` when drawn.
 - The leg time for clover on day 2 is special-cased (`s.id==='clover'`): it starts from the rental shop and uses the official "16 minutes by car from Hita station".
@@ -69,3 +69,4 @@ Repo: `fujason609-cmyk/hita-2027`, branch `main`. All data is **encoded in the p
 - 2026-11: fixes after a full review: over-long expense file names (old data was deleted first), auto-update really taking 6 minutes, old expenses not matching after a member rename, memory build-up in Traditional mode, and needless 404 requests for decorations.
 - 2026-12: edits, vote changes and paid marks now write before deleting (previously a dropped connection could lose the record).
 - 2026-12: members with expenses can no longer be removed; a notice appears when data cannot be read; the service worker no longer stores error responses.
+- 2026-12: data moved from `main` to the `data` branch (older data commits remain in `main` history); Escape closes dialogs; clearer upload messages; unused CSS classes removed.

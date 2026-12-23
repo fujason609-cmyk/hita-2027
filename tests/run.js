@@ -52,6 +52,8 @@ window.Date=FD;
 Object.defineProperty(HTMLImageElement.prototype,'loading',{configurable:true,get(){return 'eager';},set(){}});})();`;
 
 const results = { snaps: [], writes: [], posters: [], errors: [] };
+/* Watchdog: a hung browser must not block forever */
+setTimeout(() => { console.error('Timed out after 15 minutes; last completed step: ' + ((results.snaps[results.snaps.length - 1] || {}).name || 'none')); process.exit(2); }, 15 * 60000).unref();
 async function main() {
   await new Promise(r => srv.listen(0, r)); const PORT = srv.address().port; const ORIGIN = `http://127.0.0.1:${PORT}`;
   const browser = await chromium.launch();
@@ -71,7 +73,7 @@ async function main() {
       }
       if (u.hostname === 'raw.githubusercontent.com') {
         if (/\/deco\//.test(u.pathname)) { if (/breach\.png$/.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(path.join(ROOT, 'deco', 'breach.png')), headers: { 'Access-Control-Allow-Origin': '*' } }); return route.fulfill({ status: 404, body: '' }); }
-        const idx = parseInt(h(u.pathname), 16) % IMGS.length;
+        const idx = parseInt(h(u.pathname.split('/').slice(4).join('/')), 16) % IMGS.length  /* ignore the branch name */;
         return route.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync(IMGS[idx]), headers: { 'Access-Control-Allow-Origin': '*' } });
       }
       return route.abort();

@@ -2,7 +2,7 @@
  * When adding / renaming css or js files, update CSS / JS below and bump the version in C.
  * Photos live in their own cache (PHOTOS), so bumping C does not throw them away.
  */
-const C='hita-v103';
+const C='hita-v104';
 const PHOTOS='hita-photos-v1',PHOTO_MAX=500;   /* the least recently viewed photos are dropped beyond this */
 const CSS=['base','route','gallery','motion','controls','overlays','theme-kon','theme-kyo','split','theme-fuk','sections','motion-layer','memoir'].map(n=>'css/'+n+'.css');
 const JS=['data/tc','data/trip','data/icons','core','i18n','themes','github','maps','votes','itinerary','photos','split','memoir','share','ui','main','fx'].map(n=>'js/'+n+'.js');

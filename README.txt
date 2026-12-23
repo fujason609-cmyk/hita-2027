@@ -15,7 +15,9 @@
 名字、简繁选择和金钥只存在自己的手机里；iPhone 如果清除 Safari 网站资料，这些要重新设定，但已经上传的照片不会消失。
 
 —— 让 Jason 上传照片、所有人都看得到（只有设定了金钥的手机能上传） ——
-照片会存进这个 repo 的 photos 资料夹，网站会自动读取。
+照片、评价、分账都存在这个 repo 的 data 分支（网站程式在 main 分支），网站会自动读取。
+如果是全新的 repo，要先建立 data 分支：repo 页面左上角的分支选单 → 输入 data → Create branch。
+不要删除 data 分支，所有照片和账目都在里面。
 1. GitHub 右上角头像 → Settings → 最下面 Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。
 2. Token name 随便填（例如 hita-photos），Expiration 选旅行结束之后的日期。
 3. Repository access 选 Only select repositories，选 hita-2027。
@@ -27,12 +29,12 @@
 金钥等于这个 repo 的写入钥匙，不要贴到群组或公开的地方；旅行结束后可以到 GitHub 把它删除。
 
 —— 装饰图片（可选）——
-在 repo 里建一个 deco 资料夹，放进下面这些名字的图片（png / webp / jpg 都可以），网站会自动显示；没有放的就不显示：
+在 repo 的 data 分支里的 deco 资料夹，放进下面这些名字的图片（png / webp / jpg 都可以），网站会自动显示；没有放的就不显示：
   deco/breach.png      放进墙上破洞里（建议直式、主体在中间）
   deco/wall-left.png   站在城墙左边（建议去背 png）
   deco/wall-right.png  站在城墙右边（建议去背 png）
   deco/footer.png      页面最下面
-上传方法：repo 页面 Add file → Upload files，把图片拖进去之前，先在上方路径输入 deco/ 。
+上传方法：repo 页面左上角先切换到 data 分支，再按 Add file → Upload files，把图片拖进去之前，先在上方路径输入 deco/ 。
 注意：网站是公开的，请只放你有权使用的图片。
 
 —— 简体 / 繁体 ——

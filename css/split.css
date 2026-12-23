@@ -1,11 +1,5 @@
 /* 旅费分账 */
 /* ===== split ===== */
-#split .sp-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}
-.sp-total{flex:1;min-width:200px;padding:14px 16px;background:var(--paper);color:var(--ink);border:1px solid #9C8B64;box-shadow:0 0 0 3px var(--bark)}
-.sp-total .sp-tl{display:block;font-size:12px;letter-spacing:.3em;color:var(--leather);font-family:"Noto Serif SC",serif;font-weight:900}
-.sp-total b{display:block;font-family:"Noto Serif SC",serif;font-weight:900;font-size:34px;line-height:1.2}
-.sp-total small{color:var(--ink-soft);font-size:13px}
-.sp-acts{display:flex;gap:8px}
 .sp-btn{min-height:48px;padding:0 18px;font:inherit;font-family:"Noto Serif SC",serif;font-weight:900;font-size:16px;letter-spacing:.06em;border-radius:2px;cursor:pointer;color:#F6EEDB;background:linear-gradient(180deg,#9E2219,#6A130D);border:1px solid rgba(242,211,138,.6)}
 .sp-btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
 .sp-card{margin-bottom:14px;padding:12px 16px 14px;background:var(--paper);color:var(--ink);border:1px solid #9C8B64}
@@ -22,7 +16,6 @@
 .sp-row span:first-child{font-family:"Noto Serif SC",serif;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sp-row.hd{font-size:12px;color:var(--ink-soft);letter-spacing:.1em}
 .sp-row .pos{color:#2B5A28;font-weight:700}.sp-row .neg{color:var(--blood);font-weight:700}
-.sp-day{margin:12px 0 4px;font-size:12px;letter-spacing:.15em;color:var(--leather);font-weight:700}
 .sp-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(90,70,40,.3)}
 .sp-il{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .sp-cat{flex:0 0 auto;min-width:52px;text-align:center;padding:3px 6px;font-size:12px;font-weight:700;color:#fff;background:#6B5A3A;border-radius:2px}
@@ -39,12 +32,8 @@
 .sp-form{margin:4px 18px 0}
 .sp-lab{margin:12px 0 6px;font-size:12px;letter-spacing:.2em;color:#6B4A2F;font-weight:700}
 .sp-amt{width:100%;min-height:54px;padding:0 12px;font-family:"Noto Serif SC",serif;font-weight:900;font-size:26px;color:#1E1A12;background:rgba(255,255,255,.4);border:none;border-bottom:2px solid #6B5A3A;border-radius:0}
-.sp-amt:focus,.sp-note:focus,.sp-date:focus{outline:none;border-bottom-color:#8E1B14}
-.sp-note,.sp-date{width:100%;min-height:46px;padding:0 10px;font-size:16px;color:#1E1A12;background:rgba(255,255,255,.4);border:none;border-bottom:1px solid #6B5A3A;border-radius:0;font-family:inherit}
-.sp-chips{display:flex;flex-wrap:wrap;gap:6px}
-.sp-chips button{min-height:40px;padding:0 12px;font:inherit;font-size:14px;color:#3A2F1C;background:rgba(255,255,255,.35);border:1px solid rgba(90,70,40,.5);border-radius:2px;cursor:pointer}
-.sp-chips button.on{background:#2E3B26;color:#EFE8D6;border-color:#B48A3A}
-.sp-chips.multi button.on{background:#8E1B14;border-color:#F2D38A}
+.sp-amt:focus,.sp-note:focus{outline:none;border-bottom-color:#8E1B14}
+.sp-note{width:100%;min-height:46px;padding:0 10px;font-size:16px;color:#1E1A12;background:rgba(255,255,255,.4);border:none;border-bottom:1px solid #6B5A3A;border-radius:0;font-family:inherit}
 .sp-each{margin:8px 0 0;font-size:13.5px;color:#5A4A30;font-weight:700}
 .sp-mem{margin:4px 18px 0}
 .sp-mrow{display:flex;gap:8px;margin-bottom:8px}
@@ -67,9 +56,6 @@
 .sp-st-b{display:flex;gap:6px;flex:0 0 auto}
 .sp-st-v{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;font-size:13px;color:var(--text-soft);text-decoration:underline;text-underline-offset:3px}
 .sp-st-add{min-height:40px;padding:0 14px;font:inherit;font-family:"Noto Serif SC",serif;font-weight:900;font-size:14px;color:#F6EEDB;background:linear-gradient(180deg,#9E2219,#6A130D);border:1px solid rgba(242,211,138,.6);border-radius:2px;cursor:pointer}
-.sp-days{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-.sp-days button{flex:0 0 auto}
-.sp-day.t-kon{color:#FF6F9C}.sp-day.t-kyo{color:#C8402B}
 /* K-ON strip & sheet */
 .kon .sp-strip{background:#fff;border:2px solid #FFD3E0;border-left:6px solid #FF8FB1;border-radius:14px}
 .kon .sp-st-t span{color:#B98AA0;font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;letter-spacing:.1em;font-size:14px}
@@ -77,10 +63,7 @@
 .kon .sp-st-t small,.kon .sp-st-v{color:#9A8A9E}
 .kon .sp-st-add{border-radius:999px;border:none;background:linear-gradient(180deg,#FFD66B,#FFC23D);color:#6B4500;box-shadow:0 3px 0 #F0B932;font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;font-size:16px}
 .kon-sp .sp-lab{color:#FF6F9C}
-.kon-sp .sp-amt,.kon-sp .sp-note,.kon-sp .sp-date,.kon-sp .sp-mrow input{background:#fff;border:2px solid #FFD3E0!important;border-radius:12px;color:#4A3B4F}
-.kon-sp .sp-chips button{border-radius:999px;border:2px solid #FFD3E0;background:#fff;color:#7A6A7E}
-.kon-sp .sp-chips button.on{background:#FF8FB1;border-color:#FF8FB1;color:#fff}
-.kon-sp .sp-chips.multi button.on{background:#7ED7C1;border-color:#7ED7C1}
+.kon-sp .sp-amt,.kon-sp .sp-note,.kon-sp .sp-mrow input{background:#fff;border:2px solid #FFD3E0!important;border-radius:12px;color:#4A3B4F}
 .kon-sp .sp-each{color:#FF6F9C}
 .kon-sp .nb-row .nb-ok{border-radius:999px!important;background:linear-gradient(180deg,#FF9EBB,#FF7FA6)!important;border:none!important;box-shadow:0 4px 0 #E65F8A!important;font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400}
 /* Kyoto strip & sheet */
@@ -90,10 +73,7 @@
 .kyo .sp-st-t small,.kyo .sp-st-v{color:#8A7E6A}
 .kyo .sp-st-add{border-radius:3px;border:none;background:linear-gradient(180deg,#D24A33,#A8331F);box-shadow:0 3px 0 #7E2414}
 .kyo-sp .sp-lab{color:#C8402B}
-.kyo-sp .sp-amt,.kyo-sp .sp-note,.kyo-sp .sp-date,.kyo-sp .sp-mrow input{background:#FFFDF8;border:1px solid rgba(46,74,125,.4)!important;border-radius:3px;color:#2A2620}
-.kyo-sp .sp-chips button{border-radius:3px;border:1px solid rgba(46,74,125,.4);background:#FFFDF8;color:#4A4338}
-.kyo-sp .sp-chips button.on{background:#2E4A7D;border-color:#2E4A7D;color:#fff}
-.kyo-sp .sp-chips.multi button.on{background:#C8402B;border-color:#C8402B}
+.kyo-sp .sp-amt,.kyo-sp .sp-note,.kyo-sp .sp-mrow input{background:#FFFDF8;border:1px solid rgba(46,74,125,.4)!important;border-radius:3px;color:#2A2620}
 .kyo-sp .sp-each{color:#C8402B}
 .kyo-sp .nb-row .nb-ok{border-radius:4px!important;background:linear-gradient(180deg,#D24A33,#A8331F)!important;border:none!important;box-shadow:0 3px 0 #7E2414!important}
 .spsheet .nb-card{overflow-x:hidden!important;touch-action:pan-y;overscroll-behavior:contain}

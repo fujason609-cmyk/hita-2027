@@ -3,7 +3,8 @@
  * 写入：用「照片管理」里保存的金钥，透过 Contents API 新增 / 删除文件，每次都是一个 commit。
  * 路径格式见 KNOWLEDGE.md。
  */
-var GH={owner:'fujason609-cmyk',repo:'hita-2027',branch:'main'};
+/* Data lives on its own branch: GitHub Pages publishes main, so writing data does not redeploy the site */
+var GH={owner:'fujason609-cmyk',repo:'hita-2027',branch:'data'};
 var RAW_BASE='https://raw.githubusercontent.com/'+GH.owner+'/'+GH.repo+'/'+GH.branch+'/';
 var TREE_TTL=180000;   /* 目录缓存 3 分钟（未登入的 API 每个 IP 每小时只有 60 次） */
 

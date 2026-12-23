@@ -9,19 +9,25 @@ function initPicker(){
 function pick(id,kind){pending={id:id,kind:kind};picker.value='';picker.click();}
 /* 长边缩到 1280px、JPEG 0.72，回传 data URL */
 function shrink(file){return new Promise(function(res,rej){var fr=new FileReader();fr.onerror=function(){rej('read');};fr.onload=function(){var img=new Image();img.onload=function(){var max=1280,w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,max/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72));};img.onerror=function(){rej('decode');};img.src=fr.result;};fr.readAsDataURL(file);});}
-/* 一次最多 8 张，逐张写入 photos/<id>/<kind>/ */
+/* At most 8 at a time, written one by one to photos/<id>/<kind>/. Says so when some were left out, unreadable or failed */
+var UPLOAD_MAX=8;
 function uploadPhotos(id,kind,files){
   if(!token()){msg('要先在页面最下方的「照片管理」填入 GitHub 金钥。');return;}
   saving(true);
-  Promise.all(files.slice(0,8).map(function(f){return shrink(f).catch(function(){return null;});})).then(function(urls){
-    urls=urls.filter(Boolean);
+  var extra=Math.max(0,files.length-UPLOAD_MAX);
+  Promise.all(files.slice(0,UPLOAD_MAX).map(function(f){return shrink(f).catch(function(){return null;});})).then(function(urls){
+    var picked=urls.length;urls=urls.filter(Boolean);var unread=picked-urls.length,done=0;
     if(!urls.length){saving(false);msg('这些照片无法读取，请换 JPG 或 PNG。');return;}
     var base=stamp();
     return urls.reduce(function(pr,u,i){return pr.then(function(){
       var nm=myName();var path='photos/'+id+'/'+kind+'/'+base+'-'+i+Math.random().toString(36).slice(2,6)+(nm?'__'+b64u(nm.slice(0,20)):'')+'.jpg';
-      return ghPut(path,u.split(',')[1],'photo '+id);
-    });},Promise.resolve()).then(function(){return loadRemote(true);}).then(function(){saving(false);build();msg('');})
-    .catch(function(e){saving(false);msg(e===401||e===403?'GitHub 金钥无效或没有写入权限，请检查「照片管理」。':'上传失败，请检查网络后再试一次。');loadRemote(true).then(build);});
+      return ghPut(path,u.split(',')[1],'photo '+id).then(function(){done++;});
+    });},Promise.resolve()).then(function(){return loadRemote(true);}).then(function(){saving(false);build();
+      var notes=[];
+      if(unread)notes.push('有 '+unread+' 张照片无法读取，请换 JPG 或 PNG。');
+      if(extra)notes.push('一次最多 '+UPLOAD_MAX+' 张，还有 '+extra+' 张没有上传，请再选一次。');
+      msg(notes.length?'已上传 '+done+' 张。'+notes.join(''):'');})
+    .catch(function(e){saving(false);msg(e===401||e===403?'GitHub 金钥无效或没有写入权限，请检查「照片管理」。':(done?'只上传了前 '+done+' 张，后面 '+(urls.length-done+extra)+' 张没有成功，请检查网络后再选那几张。':'上传失败，请检查网络后再试一次。'));loadRemote(true).then(build);});
   });
 }
 

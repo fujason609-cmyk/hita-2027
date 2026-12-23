@@ -36,7 +36,7 @@ For structure and conventions see [CLAUDE.md](CLAUDE.md); for data formats and p
 | **Decorations** | Images placed in the repo's `deco/` are displayed | `initDeco` |
 | **Static info** | Date constraints, past events, car rental and driving permit notes | `index.html` |
 
-# 2. Function index (12 files, 151 top-level functions)
+# 2. Function index (12 files, 152 top-level functions)
 
 ## js/core.js — basic helpers (23)
 | Function | Purpose |
@@ -220,13 +220,14 @@ State: `REMOTE` photos, `VOTES` votes, `EXPS` expenses, `MEMS`/`MEMMETA` members
 
 All five `make*` functions take `(id,idxs,fmt,adj,mode)`; `mode==='bg'` draws only the background and returns cell positions.
 
-## js/ui.js — page layer (11)
+## js/ui.js — page layer (12)
 | Function | Purpose |
 |---|---|
 | `build()` | **Call this whenever data or the view changes**: redraws and updates scroll state and animations |
 | `dataNotice()` | Show / clear the "cannot read data" message (called by `build()`) |
 | `spy()` | Work out the current day; switch theme and navigation |
 | `motion()` | Entrance animations and the stamp animation for new check-ins |
+| `closeTopDialog()` | Escape: close the topmost dialog |
 | `placeRubble()` | Position the rubble at the wall breach |
 | `shake(w)` | Shake the wall |
 | `hero()` | Start the hero animation |

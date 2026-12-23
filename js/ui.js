@@ -46,6 +46,14 @@ function motion(){
   [].forEach.call(document.querySelectorAll('.dossier,.util,.leg,.dayhead,.daytools'),function(n){if(n.classList.contains('in'))return;var r=n.getBoundingClientRect();if(r.top<innerHeight*0.92&&r.bottom>0){n.classList.add('rv','in');return;}n.classList.add('rv');io.observe(n);});
 }
 
+/* ---- Escape closes the topmost dialog by pressing its own cancel / close button ----
+ * The photo viewer and the all-photos grid handle Escape themselves. First-time name registration has no cancel button, so it stays open.
+ */
+function closeTopDialog(){
+  var ds=document.querySelectorAll('body > .namebox,body > .sh-ov,body > .memoir-ov,body > .fl-zoom');if(!ds.length)return;
+  var b=ds[ds.length-1].querySelector('.nb-cancel,.pv-c,.gal-x,.mm-close,.fl-zx');if(b)b.click();
+}
+
 /* ---- 首页城墙：碎石、震动 ---- */
 function placeRubble(){
   var w=document.querySelector('.wall'),b=w&&w.querySelector('.breach');if(!b)return;
