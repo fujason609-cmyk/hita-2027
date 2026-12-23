@@ -34,6 +34,9 @@ function paidMark(dy,t){var ms=paidMarks(dy,t);return ms.filter(function(p){retu
 /* 一天的状态：n 笔数、tx 要转的帐、left 还没标记已付（或金额已变）的笔数、sum 合计 */
 function dayStatus(dy){var ex=dayExps(dy);if(!ex.length)return {n:0,tx:[],left:0};var s=settleList(ex);var left=0;s.tx.forEach(function(t){var m=paidMark(dy,t);if(!m||m.v!==t.v)left++;});return {n:ex.length,tx:s.tx,left:left,sum:sumOf(ex)};}
 
+/* Does this member appear in any expense, as payer or sharer? (no sharer list = everyone) */
+function hasExps(m){return EXPS.some(function(e){return e.p===m||!(e.w&&e.w.length)||e.w.indexOf(m)>=0;});}
+
 /* ---- 写入 ---- */
 /* Edit = write a new revision with the same id, then delete the old file. Rejects with 'toolong' before touching anything */
 function expPut(obj,oldMeta){
@@ -87,18 +90,24 @@ function okCancel(card,okTxt,ov){
 }
 function memberEditor(){
   if(!token()){msg('要先在「照片管理」设定金钥才能编辑成员。');return;}
+  if(!TREE_PATHS){msg('还没读到分账资料，请先更新再编辑成员。');return;}   /* saving now would replace the real member list */
   var sh=splitSheet('分账成员','旅费分账　成员');
   /* 每一列记住原本的名字（o），保存时原名被改掉就当作改名，旧开销会自动换成新名字 */
   var list=(MEMS||[myName()].filter(Boolean)).map(function(n){return {n:n,o:MEMS?n:null};});
   sh.card.appendChild(el('p','nb-sub','一起分钱的人，名字要和大家登记的名字一样。'));
   var box=el('div','sp-mem');sh.card.appendChild(box);
+  /* Removing someone who has expenses would drop what they paid and shift their share to the others */
+  function keepMsg(n){return n+' 已经有开销，不能删除，只能改名。';}
   function paint(){box.innerHTML='';list.forEach(function(it,i){var r=el('div','sp-mrow');var inp=el('input');inp.type='text';inp.maxLength=20;inp.value=it.n;inp.oninput=function(){it.n=inp.value;};r.appendChild(inp);
-      var x=el('button','sp-mx','删除');x.type='button';x.onclick=function(){list.splice(i,1);paint();};r.appendChild(x);box.appendChild(r);});
+      var x=el('button','sp-mx','删除');x.type='button';x.onclick=function(){if(it.o&&hasExps(it.o)){err.textContent=keepMsg(it.o);return;}err.textContent='';list.splice(i,1);paint();};r.appendChild(x);box.appendChild(r);});
     if(list.length<8){var a=el('button','sp-add','＋ 加一个人');a.type='button';a.onclick=function(){list.push({n:'',o:null});paint();var rows=box.querySelectorAll('.sp-mrow');rows[rows.length-1].querySelector('input').focus();};box.appendChild(a);}}
   paint();var err=el('p','nb-err');sh.card.appendChild(err);
   var ok=okCancel(sh.card,'保存成员',sh.ov);
-  ok.onclick=function(){var clean=[],renames={};
-    list.forEach(function(it){var n=(it.n||'').trim().slice(0,20);if(n&&clean.indexOf(n)<0){clean.push(n);if(it.o&&it.o!==n)renames[it.o]=n;}});
+  ok.onclick=function(){var clean=[],renames={},kept={};
+    list.forEach(function(it){var n=(it.n||'').trim().slice(0,20);if(n&&clean.indexOf(n)<0){clean.push(n);if(it.o){kept[it.o]=1;if(it.o!==n)renames[it.o]=n;}}});
+    /* also catches a cleared name, or a rename to a name that is already taken */
+    var lost=(MEMS||[]).filter(function(m){return !kept[m]&&hasExps(m);});
+    if(lost.length){err.textContent=keepMsg(lost[0])+'名字也不能留空或重复。';return;}
     if(clean.length<2){err.textContent='至少要两个人。';return;}
     ok.disabled=true;ok.textContent='保存中…';
     memPut(clean,mergeAlias(MEMALIAS,renames,clean)).then(function(){return loadRemote(true);}).then(function(){sh.ov.remove();build();})
@@ -152,6 +161,7 @@ function splitTable(rows,cls,signCol){
 function renderSplit(){
   var box=document.getElementById('splitbox');if(!box)return;box.textContent='';
   var mem=MEMS||[];var can=!!token();
+  if(!TREE_PATHS){var wt=el('div','sp-empty');wt.appendChild(el('p',null,LOAD_FAILED?'暂时读不到分账资料，请稍后更新。':'正在读取分账资料……'));box.appendChild(wt);return;}
   if(mem.length<2){var em=el('div','sp-empty');em.appendChild(el('p',null,'还没设定一起分钱的成员。'));if(can){var b0=el('button','sp-btn','设定成员');b0.type='button';b0.onclick=memberEditor;em.appendChild(b0);}else em.appendChild(el('p','sp-hint','由设定了金钥的人来设定。'));box.appendChild(em);return;}
   if(!SPDAY||!dayOf(SPDAY)){var withEx=DAYS.filter(function(D){return dayExps(D.d).length;});SPDAY=(withEx.length?withEx[withEx.length-1]:DAYS[0]).d;}
   box.appendChild(el('p','sp-intro','每天结束时按那一天结账。选一天看当天的账：'));

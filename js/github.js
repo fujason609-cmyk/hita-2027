@@ -14,6 +14,7 @@ var EXPS=[],MEMS=null,MEMMETA=null,PAIDS=[];
 var MEMALIAS={};        /* 成员改名：旧名 → 新名（存在成员文件里） */
 var TREE_SIG='';        /* 目录的指纹，用来判断有没有变 */
 var TREE_PATHS=null;    /* 目录里所有文件路径（Set）；还没读到时是 null */
+var LOAD_FAILED=false;   /* the last attempt to read the tree failed */
 var NAME_MAX=255;       /* GitHub 单一文件名的长度上限 */
 
 var WQ=Promise.resolve();
@@ -115,9 +116,12 @@ function loadRemote(force,maxAge){
   if(cached&&!force&&Date.now()-cached.t<(maxAge||TREE_TTL)){applyTree(cached.tree);return Promise.resolve();}
   return ghFetch('/git/trees/'+GH.branch+'?recursive=1&_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json();}).then(function(j){
     lsSet('gh-tree',JSON.stringify({t:Date.now(),tree:j.tree}));
-    applyTree(j.tree);return true;
-  }).catch(function(){if(cached)applyTree(cached.tree);return false;});
+    applyTree(j.tree);LOAD_FAILED=false;return true;
+  }).catch(function(){LOAD_FAILED=true;if(cached)applyTree(cached.tree);return false;});
 }
+
+/* Nothing to show: reading failed and this phone has no saved copy either */
+function noData(){return LOAD_FAILED&&!TREE_PATHS;}
 
 /* 某个地点的照片。refs=目的地照片（网址），shots=打卡照片（{src,at,by,...}）；*Meta 是对应的 GitHub 文件资料 */
 function S(id){

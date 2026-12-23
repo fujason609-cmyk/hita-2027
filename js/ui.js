@@ -1,7 +1,14 @@
 /* ===== 页面层：重画、捲动时的主题切换、首页动画、名字、照片管理 ===== */
 
 /* 重画行程 + 分账，然后更新目前所在区块、出场动画、缩图状态。所有地方都呼叫这个 */
-function build(){renderDays();curDay=null;spy();motion();markLoaded();}
+function build(){renderDays();curDay=null;spy();motion();markLoaded();dataNotice();}
+
+/* Say so when no data could be read, otherwise the page looks as if everything had been deleted */
+var noticeOn=false;
+function dataNotice(){
+  if(noData()){noticeOn=true;msg('暂时读不到照片、评价和分账资料（资料没有不见）。请检查网络，或过几分钟再按「↻ 更新照片」；酒店 Wi-Fi 可能被挡，可以改用手机流量。');}
+  else if(noticeOn){noticeOn=false;msg('');}
+}
 
 /* ---- 捲动：判断现在看的是哪一天，切换 body 的主题 class 和上方导航 ---- */
 var curDay=null,ticking=false;

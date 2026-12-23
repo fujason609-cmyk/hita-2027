@@ -58,8 +58,9 @@ Repo: `fujason609-cmyk/hita-2027`, branch `main`. All data is **encoded in the p
 - `localStorage` keys: `aot-name`, `aot-lang`, `aot-dev`, `aot-rate`, `aot-spday`, `gh-token`, `gh-tree`. Clearing Safari website data on iPhone wipes them all (including token and name).
 - Traditional conversion only covers text nodes and the `placeholder / aria-label / title / data-t / alt` attributes; text in canvas share images is converted with `T()` when drawn.
 - The leg time for clover on day 2 is special-cased (`s.id==='clover'`): it starts from the rental shop and uses the official "16 minutes by car from Hita station".
-- If a member is removed (not renamed), expenses they paid are left out of `settleList`, but `sumOf` totals still include them, so the per-person "paid" figures add up to less than the total.
-- The service worker caches every photo viewed, without limit. Bumping the version (`hita-vNNN`) clears the whole old cache and photos must be downloaded again, so avoid bumping it during the trip. Offline, an uncached image gets `index.html` back and shows as failed.
+- **A member who appears in any expense cannot be removed, only renamed** (`hasExps()` in `memberEditor`). `settleList` ignores non-members, so removing one would drop what they paid and shift their share to the others.
+- If the tree cannot be read and nothing is cached (`noData()`), `dataNotice()` shows a message, and the expense section shows neither "no members" nor the set-members button: saving members then would replace the real list.
+- The service worker stores only HTTP 200 responses. Photos go into their own cache (`hita-photos-v1`, newest 500), which survives bumping `hita-vNNN`. Cross-origin requests are re-sent with CORS so error responses can be told apart. Offline, an uncached image simply fails; only page navigations fall back to `index.html`.
 - The October 2026 test check-in photos and expenses were removed in 2026-12. **64 destination photos (`refs`) uploaded in the same period under testing123 / Jason123 / Jason were kept**; they do not count as progress. The members file (Jason, Teddy, Max) was kept too.
 
 ## History
@@ -67,3 +68,4 @@ Repo: `fujason609-cmyk/hita-2027`, branch `main`. All data is **encoded in the p
 - 2026-11: refactored into `css/` + `js/` and removed dead code, with behaviour and visuals unchanged; also fixed 「＋ 加一个人」 not focusing the new input, and several window listeners that were never removed.
 - 2026-11: fixes after a full review: over-long expense file names (old data was deleted first), auto-update really taking 6 minutes, old expenses not matching after a member rename, memory build-up in Traditional mode, and needless 404 requests for decorations.
 - 2026-12: edits, vote changes and paid marks now write before deleting (previously a dropped connection could lose the record).
+- 2026-12: members with expenses can no longer be removed; a notice appears when data cannot be read; the service worker no longer stores error responses.

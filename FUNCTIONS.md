@@ -36,7 +36,7 @@ For structure and conventions see [CLAUDE.md](CLAUDE.md); for data formats and p
 | **Decorations** | Images placed in the repo's `deco/` are displayed | `initDeco` |
 | **Static info** | Date constraints, past events, car rental and driving permit notes | `index.html` |
 
-# 2. Function index (12 files, 148 top-level functions)
+# 2. Function index (12 files, 151 top-level functions)
 
 ## js/core.js — basic helpers (23)
 | Function | Purpose |
@@ -84,7 +84,7 @@ For structure and conventions see [CLAUDE.md](CLAUDE.md); for data formats and p
 
 Data: `TH` theme copy, `SPUNIT` expense dialog subtitles, `MMC` memoir colours.
 
-## js/github.js — shared data reads and writes (19)
+## js/github.js — shared data reads and writes (20)
 | Function | Purpose |
 |---|---|
 | `ghFetch(path,opt)` | Call the GitHub API; writes are queued and retried up to 4 times on 409/422/5xx |
@@ -105,6 +105,7 @@ Data: `TH` theme copy, `SPUNIT` expense dialog subtitles, `MMC` memoir colours.
 | `parsePaid(tree)` | Tree → paid marks |
 | `applyTree(tree)` | Parse the whole tree and update all remote state |
 | `loadRemote(force,maxAge)` | Read the tree. Resolves `true` = fresh, `false` = failed (cache used if present), `undefined` = cache used directly |
+| `noData()` | True when reading failed and there is no cached copy |
 | `S(id)` | Photos of a spot `{refs,refsMeta,shots,shotsMeta}` |
 
 State: `REMOTE` photos, `VOTES` votes, `EXPS` expenses, `MEMS`/`MEMMETA` members, `PAIDS` paid marks, `TREE_SIG` tree fingerprint, `TREE_PATHS` file list.
@@ -167,7 +168,7 @@ State: `REMOTE` photos, `VOTES` votes, `EXPS` expenses, `MEMS`/`MEMMETA` members
 | `openLB(id,kind,i)` `closeLB()` | Open / close the photo viewer |
 | `openGallery(id,kind)` `closeGallery()` | Open / close all photos |
 
-## js/split.js — expenses (22)
+## js/split.js — expenses (23)
 | Function | Purpose |
 |---|---|
 | `catName(c)` `cico(c)` | Category name / icon |
@@ -180,6 +181,7 @@ State: `REMOTE` photos, `VOTES` votes, `EXPS` expenses, `MEMS`/`MEMMETA` members
 | `paidMarks(dy,t)` | All paid marks of a transfer |
 | `paidMark(dy,t)` | The mark to show (current amount preferred) |
 | `dayStatus(dy)` | Count, transfers, unpaid count and total of a day |
+| `hasExps(m)` | Whether a member appears in any expense (then they cannot be removed) |
 | `expPut(obj,oldMeta)` | Write an expense; with oldMeta it is an edit (writes a new revision, then deletes the old file) |
 | `memPut(list,aliasMap)` | Write the members file, then delete the old one |
 | `mergeAlias(base,renames,members)` | Merge new renames into the alias map |
@@ -218,10 +220,11 @@ State: `REMOTE` photos, `VOTES` votes, `EXPS` expenses, `MEMS`/`MEMMETA` members
 
 All five `make*` functions take `(id,idxs,fmt,adj,mode)`; `mode==='bg'` draws only the background and returns cell positions.
 
-## js/ui.js — page layer (10)
+## js/ui.js — page layer (11)
 | Function | Purpose |
 |---|---|
 | `build()` | **Call this whenever data or the view changes**: redraws and updates scroll state and animations |
+| `dataNotice()` | Show / clear the "cannot read data" message (called by `build()`) |
 | `spy()` | Work out the current day; switch theme and navigation |
 | `motion()` | Entrance animations and the stamp animation for new check-ins |
 | `placeRubble()` | Position the rubble at the wall breach |

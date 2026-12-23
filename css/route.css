@@ -62,6 +62,7 @@ th{width:8.5em;color:var(--brass);font-family:"Noto Serif SC",serif;font-weight:
 .bulletin p{margin:6px 0}
 footer{max-width:960px;margin:0 auto;padding:0 18px 60px;color:var(--text-soft);font-size:13px}
 .sysmsg{max-width:960px;margin:14px auto 0;padding:10px 18px;font-size:14px;color:#E6B7A6}
+@media (prefers-color-scheme: light){.sysmsg{color:#8E1B14}}
 @media(max-width:560px){
   .march>li{grid-template-columns:60px 1fr;gap:0 12px}
   .march .day{font-size:24px}

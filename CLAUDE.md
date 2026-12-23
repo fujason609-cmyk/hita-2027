@@ -35,7 +35,7 @@ js/share.js       IG share images (canvas)
 js/ui.js          build(), spy (theme switching on scroll), entrance animations, hero, decorations, photo admin, name registration
 js/main.js        startup order (the only place that acts at load time, apart from fx.js)
 js/fx.js          purely visual motion effects
-sw.js             offline cache (network first, then cache)
+sw.js             offline cache (network first, then cache; only successful responses; photos in a separate cache)
 ```
 
 ### JS conventions
